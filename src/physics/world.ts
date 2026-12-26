@@ -127,7 +127,7 @@ export class World {
   /** Cabinet sway from nudging, and the tilt bob hanging inside it. */
   readonly cab = { x: 0, y: 0, vx: 0, vy: 0 };
   readonly bob = { x: 0, y: 0, vx: 0, vy: 0 };
-  tiltLimit = 15;
+  tiltLimit = 6.4;
   private bobCool = 0;
   readonly contacts: { x: number; y: number; z: number; nx: number; ny: number; nz: number; t: number }[] = [];
   recordContacts = false;
@@ -251,7 +251,7 @@ export class World {
     const swing = Math.hypot(p.x, p.y);
     if (swing > this.tiltLimit && this.bobCool === 0) {
       this.bobCool = 0.7;
-      this.events.push(swing > this.tiltLimit * 2.4 ? { type: 'slamTilt' } : { type: 'tiltWarning' });
+      this.events.push(swing > this.tiltLimit * 2 ? { type: 'slamTilt' } : { type: 'tiltWarning' });
     }
   }
   private lastCabVx = 0;

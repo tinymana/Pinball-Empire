@@ -7,7 +7,7 @@ import type { TableScene } from '../../render/stage';
 import { texture, type Materials } from '../../render/materials';
 import { WIRE_R } from '../../physics/track';
 import { ART, INSERTS, drawLit, drawPlayfield, drawRoughness } from './art';
-import { BRIDGE, BUMP, DROPS, FIELD, FLIPPERS, LAYOUT, PLUNGER, POPS, POP_R, POWER, SHOOTER_ARC, SLING } from './layout';
+import { BRIDGE, BUMP, DROPS, FIELD, FLIPPERS, HOLES, LAYOUT, PLUNGER, POPS, POP_R, POWER, SHOOTER_ARC, SLING } from './layout';
 import type { MetropolisMechanisms } from './mechanisms';
 
 export interface SceneAssets {
@@ -56,6 +56,16 @@ export function buildScene(game: Game, mechs: MetropolisMechanisms, mat: Materia
   root.add(lamps.mesh);
   for (const p of POOLS) if (p.id.startsWith('gi')) game.lamp(p.id, 'on', GI_COLOR[p.id] ?? 'gold');
 
+  // Holes stay black whatever light falls round them
+  const pit = new THREE.MeshBasicMaterial({ color: 0x010102, transparent: true, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+  for (const q of HOLES) {
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(q.r, 40), pit);
+    disc.position.set(q.x, q.y, 0.5);
+    disc.renderOrder = 3;
+    root.add(disc);
+    b.add(mat.gold, torus(q.x, q.y, 0.6, q.r + 1.4, 1.5, 40));
+  }
+
   // ------------------------------------------------------------ cabinet and outer walls
   const X0 = -252;
   const X1 = 292;
@@ -89,8 +99,8 @@ export function buildScene(game: Game, mechs: MetropolisMechanisms, mat: Materia
   // Cabinet body, seen from outside the glass
   const body = new Batch();
   body.add(mat.navy, box(X0 - 9, 510, -330, 18, 1100, 392), box(X1 + 9, 510, -330, 18, 1100, 392), box(20, -46, -330, 562, 18, 374), box(20, 1070, -330, 562, 18, 392));
-  body.add(mat.chrome, box(X0 - 7, 510, 62, 26, 1100, 9), box(X1 + 7, 510, 62, 26, 1100, 9));
-  body.add(mat.chrome, plate([[X0 - 22, -62], [X1 + 22, -62], [X1 + 22, -18], [X0 - 22, -18]], 56, 15, 4));
+  body.add(mat.rail, box(X0 - 7, 510, 62, 26, 1100, 9), box(X1 + 7, 510, 62, 26, 1100, 9));
+  body.add(mat.rail, plate([[X0 - 22, -62], [X1 + 22, -62], [X1 + 22, -18], [X0 - 22, -18]], 56, 15, 4));
   body.add(mat.gold, box(20, -56, -60, 520, 3, 5), box(20, -56, -300, 520, 3, 5));
   for (const x of [X0 + 16, X1 - 16]) body.add(mat.gold, box(x, -56, -300, 5, 3, 240));
   body.add(mat.steel, box(20, -57, -230, 130, 5, 150));
@@ -172,7 +182,7 @@ export function buildScene(game: Game, mechs: MetropolisMechanisms, mat: Materia
     }
     b.add(mat.redRubber, rod(loop, 2.6));
     const big = grow(tri, 5);
-    b.add(mat.navy, plate(big, 27, 3, 0.8));
+    b.add(mat.crimson, plate(big, 27, 3, 0.8));
     b.add(mat.gold, rod([...big, big[0]].map(([x, y]): P3 => [x, y, 30]), 1.2, 6));
     // Art Deco fan on the plastic
     const o = tri[1];
@@ -180,7 +190,7 @@ export function buildScene(game: Game, mechs: MetropolisMechanisms, mat: Materia
       const k = i / 6;
       const e: P2 = [tri[0][0] + (tri[2][0] - tri[0][0]) * k, tri[0][1] + (tri[2][1] - tri[0][1]) * k];
       const s: P2 = [o[0] + (e[0] - o[0]) * 0.18, o[1] + (e[1] - o[1]) * 0.18];
-      b.add(mat.gold, rod([[s[0], s[1], 30.4], [e[0], e[1], 30.4]], 0.9, 5));
+      b.add(mat.gold, rod([[s[0], s[1], 30.4], [e[0], e[1], 30.4]], 1.3, 5));
     }
     b.add(mat.warmGlow, cyl(cx, cy, 1, 5, 5, 20, 12));
   }
@@ -221,6 +231,7 @@ export function buildScene(game: Game, mechs: MetropolisMechanisms, mat: Materia
   b.add(mat.tower, box(0, 760, 50, 90, 38, 32, U), box(0, 762, 82, 60, 30, 16, U));
   b.add(mat.gold, box(0, 760, 81, 93, 41, 2.2), box(0, 762, 97, 63, 33, 2.2), box(0, 760, 49, 93, 41, 2));
   b.add(mat.tower, box(-12, 764, 98, 26, 20, 20, U));
+  b.add(mat.gold, plate([[2, 758], [28, 758], [28, 778], [2, 778]], 102, 3, 0.8), cyl(5, 761, 98, 1.6, 1.6, 6, 8), cyl(25, 761, 98, 1.6, 1.6, 6, 8), cyl(25, 775, 98, 1.6, 1.6, 6, 8));
   b.add(mat.gold, box(-12, 764, 118, 29, 23, 2), cyl(-12, 764, 120, 5, 0.5, 42, 10), sphere(-12, 764, 126, 4));
   b.add(mat.warmGlow, box(0, 774, 1, 56, 1.5, 44));
   // Vault cradles
@@ -303,10 +314,10 @@ export function buildScene(game: Game, mechs: MetropolisMechanisms, mat: Materia
       const a = (i / 16) * Math.PI * 2;
       s.add(mat.gold, cyl(Math.cos(a) * (POP_R - 3.6), Math.sin(a) * (POP_R - 3.6), 4, 1, 1, 30, 5));
     }
-    const jewel = new THREE.CylinderGeometry(19, 33, 7, 14, 1);
+    const jewel = new THREE.CylinderGeometry(17, 33, 9, 12, 2);
     jewel.rotateX(Math.PI / 2);
     jewel.translate(0, 0, 41);
-    const under = new THREE.CylinderGeometry(33, 23, 5, 14, 1);
+    const under = new THREE.CylinderGeometry(33, 23, 5, 12, 1);
     under.rotateX(Math.PI / 2);
     under.translate(0, 0, 35);
     s.add(cap, jewel, under);
@@ -342,7 +353,7 @@ export function buildScene(game: Game, mechs: MetropolisMechanisms, mat: Materia
     g.position.set(d.x, d.y, 0);
     const s = new Batch();
     s.add(mat.gold, box(0, 1, 0, d.w, 3, 28));
-    s.add(mat.tower, box(0, -1.2, 3, d.w - 4, 1.4, 21, 14));
+    s.add(mat.redGlow, box(0, -0.9, 5, 3, 1, 17), box(-4.6, -0.9, 5, 2.4, 1, 12), box(4.6, -0.9, 5, 2.4, 1, 12));
     s.build(g);
     root.add(g);
     return g;
@@ -353,10 +364,10 @@ export function buildScene(game: Game, mechs: MetropolisMechanisms, mat: Materia
   {
     // Modelled lying flat with the hinge at the origin, then swung up.
     const s = new Batch();
-    s.add(mat.darkGold, box(0, 27, -2, 56, 54, 3));
-    s.add(mat.gold, box(-27, 27, -2.4, 3, 54, 5), box(27, 27, -2.4, 3, 54, 5), box(0, 53, -2.4, 57, 3, 5), box(0, 1, -2.4, 57, 3, 5));
-    for (let i = -4; i <= 4; i++) s.add(mat.gold, rod([[i * 1.2, 3, -3], [i * 6.2, 51, -3]], 0.9, 5));
-    for (const x of [-20, 0, 20]) s.add(mat.redGlow, sphere(x, 47, -3.6, 2, 8));
+    s.add(mat.deck, box(0, 27, -2, 56, 54, 3));
+    s.add(mat.gold, box(-27, 27, -2.4, 3, 54, 5), box(27, 27, -2.4, 3, 54, 5), box(0, 53, -2.4, 57, 3, 5.4), box(0, 1, -2.4, 57, 3, 5));
+    for (let i = -4; i <= 4; i++) s.add(mat.gold, rod([[i * 1.2, 3, 1.3], [i * 6.2, 51, 1.3]], 1, 5));
+    for (const x of [-20, 0, 20]) s.add(mat.redGlow, sphere(x, 47, 2, 2.2, 8));
     s.build(bridge);
   }
   root.add(bridge);
@@ -407,7 +418,18 @@ export function buildScene(game: Game, mechs: MetropolisMechanisms, mat: Materia
   // ------------------------------------------------------------ balls
   const ballGeo = new THREE.SphereGeometry(13.5, 40, 28);
   const scuff = texture(drawScuffs());
-  const ballMat = new THREE.MeshBasicMaterial({ color: 0xf2f5fa, map: scuff });
+  const ballMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.52, 1.58), map: scuff });
+  // Polished steel: mostly mirror, with a soft sheen from the room and a bright rim so it never gets lost.
+  ballMat.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vN; varying vec3 vV;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvN = normalize(normalMatrix * normal); vV = -mvPosition.xyz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vN; varying vec3 vV;')
+      .replace('#include <opaque_fragment>', `
+        float nv = clamp(dot(normalize(vN), normalize(vV)), 0.0, 1.0);
+        float top = clamp(normalize(vN).y * 0.5 + 0.5, 0.0, 1.0);
+        outgoingLight += vec3(0.62, 0.7, 0.82) * (0.03 + 0.16 * top * top) + vec3(0.75, 0.92, 1.0) * pow(1.0 - nv, 4.0) * 0.5;
+        #include <opaque_fragment>`);
+  };
   const shade = texture(drawShade());
   const shadowMat = new THREE.MeshBasicMaterial({ map: shade, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
   const shadowGeo = new THREE.PlaneGeometry(40, 40);
@@ -471,11 +493,11 @@ export function buildScene(game: Game, mechs: MetropolisMechanisms, mat: Materia
       for (const p of pops) {
         p.t = Math.max(0, p.t - dt * 7);
         p.ring.position.z = 24 - p.t * 14;
-        p.cap.emissiveIntensity = 0.3 + p.t * 3.2;
-        p.glow.emissiveIntensity = 1.3 + p.t * 4;
+        p.cap.emissiveIntensity = 0.28 + p.t * 3.2;
+        p.glow.emissiveIntensity = 1.0 + p.t * 4;
       }
       beaconPower = Math.max(0, beaconPower - dt * 1.6);
-      beacon.emissiveIntensity = 0.7 + beaconPower * (1 + Math.sin(clock * 22) * 0.6);
+      beacon.emissiveIntensity = 0.55 + beaconPower * (1 + Math.sin(clock * 22) * 0.6);
       lamps.update(game.lamps, dt, reduceFlashing.value);
     },
   };

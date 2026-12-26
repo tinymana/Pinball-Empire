@@ -251,8 +251,8 @@ export function drawPlayfield(size: number): HTMLCanvasElement {
   }
   // Bottom of the medallion: the table's name
   c.fillStyle = gold();
-  text(c, 'GOLDEN', 0, 326, 12);
-  text(c, 'METROPOLIS', 0, 313, 10);
+  text(c, 'GOLDEN', 0, 312, 11);
+  text(c, 'METROPOLIS', 0, 299.5, 9);
 
   // Skyline printed below the shots
   const tower = (x: number, y: number, w: number, h: number) => {

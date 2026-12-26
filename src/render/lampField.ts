@@ -70,11 +70,11 @@ export class LampField {
           vec3 c;
           if (vPool > 0.5) {
             float d = max(0.0, 1.0 - dot(vLoc, vLoc));
-            c = vCol * d * d * 0.55;
+            c = vCol * vec3(1.0, 0.78, 0.7) * d * d * 0.115;
           } else {
             float t = texture2D(tex, vUv).r;
             float edge = 1.0 - smoothstep(0.86, 1.0, max(abs(vLoc.x), abs(vLoc.y)));
-            c = (vCol * t + vec3(1.0) * pow(t, 5.0) * 0.35 * max(vCol.r, max(vCol.g, vCol.b))) * edge;
+            c = (vCol * t + vec3(1.0) * pow(t, 6.0) * 0.16 * max(vCol.r, max(vCol.g, vCol.b))) * edge;
           }
           gl_FragColor = vec4(c, 1.0);
           #include <tonemapping_fragment>
@@ -119,7 +119,7 @@ export class LampField {
       const k = want > this.level[i] ? 26 : 11;
       this.level[i] += (want - this.level[i]) * Math.min(1, dt * k);
       const c = COLORS[color];
-      const p = this.level[i] * 1.9;
+      const p = this.level[i] * 1.45;
       this.rgb[i].set(c[0] * p, c[1] * p, c[2] * p, 0);
     });
   }

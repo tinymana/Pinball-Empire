@@ -18,7 +18,7 @@ export const VAULT_SLOTS: Vec[] = [
   [-24, 734, 66],
   [24, 734, 66],
 ];
-export const ROOF: Vec = [16, 768, 109];
+export const ROOF: Vec = [16, 768, 121];
 const SUBWAY: Vec[] = [
   [STATION.x, STATION.y, -26],
   [-140, 690, -34],

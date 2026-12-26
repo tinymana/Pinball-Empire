@@ -32,6 +32,7 @@ export interface MetropolisState {
   spins: number;
   popLevel: number;
   bestCombo: number;
+  missionsWon: number;
 }
 
 type Mode = 'none' | 'vault' | 'empire';
@@ -69,7 +70,7 @@ export class MetropolisRules implements TableRules {
       bonusX: 1, city: [false, false, false, false], power: [false, false, false], powerBanks: 0,
       bridgeHits: 0, bridgeNeed: 2, vaultOpen: false, locks: 0, vaultMultiballs: 0, kickback: true,
       done: [], active: null, selected: 'finance', carried: {}, extraBallLit: false, extraBallsWon: 0,
-      floors: 0, empireNights: 0, ramps: 0, skillShots: 0, spins: 0, popLevel: 0, bestCombo: 0,
+      floors: 0, empireNights: 0, ramps: 0, skillShots: 0, spins: 0, popLevel: 0, bestCombo: 0, missionsWon: 0,
     };
   }
 
@@ -494,6 +495,16 @@ export class MetropolisRules implements TableRules {
     this.s.selected = left[(i + 1) % left.length].id;
   }
 
+  /** The player's choice of next mission, from the action button. */
+  chooseMission(): boolean {
+    if (this.g.phase !== 'play' || this.mode !== 'none' || this.s.active || this.empireReady) return false;
+    const was = this.s.selected;
+    this.cycleMission();
+    if (was === this.s.selected) return false;
+    this.g.message('NEXT MISSION', MISSIONS.find((m) => m.id === this.s.selected)!.short, 1300);
+    return true;
+  }
+
   startMission(id: MissionId) {
     const g = this.g;
     const def = MISSIONS.find((m) => m.id === id)!;
@@ -565,6 +576,7 @@ export class MetropolisRules implements TableRules {
     const g = this.g;
     const s = this.s;
     s.done.push(id);
+    s.missionsWon++;
     delete s.carried[id];
     s.active = null;
     this.ballMissions++;

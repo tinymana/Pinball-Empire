@@ -183,9 +183,9 @@ export const TRACKS: TrackDef[] = [
   {
     // From the rooftop, over to the right ramp's wireform
     id: 'skyway', halfWidth: 16, taperFrom: 0, wireFrom: 0, open: false,
-    points: [[16, 768, 96], [46, 762, 92], [80, 758, 87], [108, 768, 81], [124, 786, 75], [131, 800, 70]],
-    next: { track: 'rampR', at: 206 },
-    sensors: [{ id: 'skywayOut', at: 110 }],
+    points: [[16, 768, 108], [48, 766, 105], [84, 776, 101], [111, 795, 95], [127, 812, 88], [139, 829, 79.5]],
+    next: { track: 'rampR', at: 237 },
+    sensors: [{ id: 'skywayOut', at: 100 }],
   },
 ];
 

@@ -67,16 +67,17 @@ export function arcadeEnvironment(renderer: THREE.WebGLRenderer): THREE.Texture 
   s.background = new THREE.Color(0x05070f);
   const room = new THREE.Mesh(new THREE.BoxGeometry(20, 12, 20), new THREE.MeshBasicMaterial({ color: 0x0a0d18, side: THREE.BackSide }));
   s.add(room);
-  add(0xffc46b, 26, [-3.2, 5.4, 1], [1.4, 0.2, 1.4]);
-  add(0xffc46b, 26, [3.2, 5.4, 1], [1.4, 0.2, 1.4]);
-  add(0xfff0d8, 15, [0, 5.7, -3], [5, 0.1, 1.2]);
-  add(0xfff0d8, 10, [0, 5.4, 6], [6, 0.1, 0.8]);
-  add(0xff1f3a, 16, [-9, 2.6, -1], [0.1, 0.35, 13]);
-  add(0xff1f3a, 10, [6, 5, -8], [7, 0.25, 0.1]);
-  add(0x19d8ff, 16, [9, 2.9, -1], [0.1, 0.35, 13]);
-  add(0x19d8ff, 9, [-5, 3.6, -9], [6, 0.25, 0.1]);
-  add(0xffa030, 5, [0, 0.4, -9.4], [9, 2.6, 0.1]);
-  add(0x3a4a80, 1.4, [0, 2.2, 9.5], [14, 3, 0.1]);
+  add(0xffc46b, 7.8, [-3.2, 5.4, 1], [1.4, 0.2, 1.4]);
+  add(0xffc46b, 7.8, [3.2, 5.4, 1], [1.4, 0.2, 1.4]);
+  add(0xffe2b0, 2.2, [0, 5.7, -3], [3, 0.1, 0.8]);
+  add(0xffe2b0, 1.6, [0, 5.4, 6], [4, 0.1, 0.6]);
+  add(0xff1f3a, 4.8, [-9, 2.6, -1], [0.1, 0.35, 13]);
+  add(0xff1f3a, 3.0, [6, 5, -8], [7, 0.25, 0.1]);
+  add(0x19d8ff, 4.8, [9, 2.9, -1], [0.1, 0.35, 13]);
+  add(0x19d8ff, 2.7, [-5, 3.6, -9], [6, 0.25, 0.1]);
+  add(0xffa030, 1.5, [0, 0.4, -9.4], [9, 2.6, 0.1]);
+  add(0xffa65a, 1.5, [0, 2.6, 9.5], [16, 3.4, 0.1]);
+  add(0x4a5f9c, 0.8, [0, 5.2, 9.5], [16, 1.6, 0.1]);
   const pm = new THREE.PMREMGenerator(renderer);
   const t = pm.fromScene(s, 0.02).texture;
   pm.dispose();
@@ -91,17 +92,20 @@ export function createMaterials() {
     steel: std({ color: 0x9aa3b2, metalness: 1, roughness: 0.28 }),
     gold: std({ color: 0xffc45a, metalness: 1, roughness: 0.2 }),
     brass: std({ color: 0xc58a2c, metalness: 1, roughness: 0.34 }),
+    deck: std({ color: 0xa8742a, metalness: 0.9, roughness: 0.3, emissive: 0x6a3a08, emissiveIntensity: 0.7 }),
     darkGold: std({ color: 0x6e4a16, metalness: 0.9, roughness: 0.42 }),
-    enamel: std({ color: 0x070a14, metalness: 0.4, roughness: 0.22 }),
-    navy: std({ color: 0x0a1534, metalness: 0.35, roughness: 0.3 }),
+    enamel: std({ color: 0x05070f, metalness: 0.2, roughness: 0.3, envMapIntensity: 0.6 }),
+    navy: std({ color: 0x060c22, metalness: 0.25, roughness: 0.42, envMapIntensity: 0.6 }),
+    rail: std({ color: 0xc08a34, metalness: 1, roughness: 0.3, envMapIntensity: 0.8 }),
+    crimson: std({ color: 0x7c0814, metalness: 0.2, roughness: 0.25, emissive: 0xc00a1c, emissiveIntensity: 0.28 }),
     redRubber: std({ color: 0xd80f1c, metalness: 0, roughness: 0.42 }),
     blackRubber: std({ color: 0x15161a, metalness: 0, roughness: 0.6 }),
-    ruby: std({ color: 0xc40a18, metalness: 0.15, roughness: 0.08, emissive: 0xff1020, emissiveIntensity: 0.35, flatShading: true }),
+    ruby: std({ color: 0xa00412, metalness: 0.15, roughness: 0.1, emissive: 0xc00414, emissiveIntensity: 0.3, flatShading: true, envMapIntensity: 0.9 }),
     lampGlass: std({ color: 0xff2b2b, metalness: 0, roughness: 0.12, emissive: 0xff2010, emissiveIntensity: 1.1, transparent: true, opacity: 0.88 }),
-    warmGlow: std({ color: 0xffc25a, metalness: 0, roughness: 0.4, emissive: 0xffa22e, emissiveIntensity: 1.5 }),
-    tower: std({ map: win.albedo, emissiveMap: win.lit, emissive: 0xffffff, emissiveIntensity: 1.25, metalness: 0.85, roughness: 0.32 }),
+    warmGlow: std({ color: 0xffc25a, metalness: 0, roughness: 0.4, emissive: 0xffa22e, emissiveIntensity: 1.1 }),
+    tower: std({ map: win.albedo, emissiveMap: win.lit, emissive: 0xffffff, emissiveIntensity: 1.5, metalness: 0.55, roughness: 0.36 }),
     acrylic: std({ color: 0xbfefff, metalness: 0, roughness: 0.04, transparent: true, opacity: 0.17, side: THREE.DoubleSide, depthWrite: false }),
-    acrylicGold: std({ color: 0xffc860, metalness: 0, roughness: 0.08, transparent: true, opacity: 0.36, side: THREE.DoubleSide, depthWrite: false, emissive: 0xff9a20, emissiveIntensity: 0.18 }),
+    acrylicGold: std({ color: 0xffc860, metalness: 0, roughness: 0.08, transparent: true, opacity: 0.13, side: THREE.DoubleSide, depthWrite: false, emissive: 0xff8a10, emissiveIntensity: 0.35 }),
     cyanGlow: new THREE.MeshBasicMaterial({ color: new THREE.Color(0x18d9ff).multiplyScalar(1.7) }),
     redGlow: new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff1c34).multiplyScalar(1.6) }),
   };

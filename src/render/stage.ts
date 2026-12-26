@@ -62,6 +62,10 @@ export class Stage {
   insets: Insets = { top: 0, bottom: 0, left: 0, right: 0 };
   quality: Quality = 'medium';
   drawCalls = 0;
+  /** The full 3D arcade, shown when the camera is low enough to see it. */
+  private readonly room = new THREE.Group();
+  private readonly backdrop: THREE.Texture;
+  private readonly dark = new THREE.Color(0x03040a);
   private table: TableScene | null = null;
   private composer: EffectComposer | null = null;
   private bloom: UnrealBloomPass | null = null;
@@ -83,12 +87,12 @@ export class Stage {
     this.tilt = -Math.PI / 2 + (slope * Math.PI) / 180;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.12;
+    this.renderer.toneMappingExposure = 1.05;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.info.autoReset = false;
     this.materials = createMaterials();
     this.scene.environment = arcadeEnvironment(this.renderer);
-    this.scene.environmentIntensity = 0.85;
+    this.scene.environmentIntensity = 0.7;
     this.scene.background = new THREE.Color(0x03040a);
     this.camera.layers.enable(1);
     this.cube.layers.enable(1);
@@ -98,30 +102,36 @@ export class Stage {
       c.layers.enable(2);
     }
 
-    this.key = new THREE.DirectionalLight(0xffe2b4, 1.5);
+    this.key = new THREE.DirectionalLight(0xffe2b4, 0.9);
     this.key.position.set(-260, 1400, 260);
     this.key.target.position.set(20, 0, -520);
     const sc = this.key.shadow.camera;
     sc.left = -420; sc.right = 420; sc.top = 720; sc.bottom = -720; sc.near = 500; sc.far = 2300;
     this.key.shadow.bias = -0.0012;
     this.key.shadow.normalBias = 1.2;
-    const red = new THREE.DirectionalLight(0xff2038, 0.7);
+    const red = new THREE.DirectionalLight(0xff2038, 0.5);
     red.position.set(-900, 300, -300);
-    const cyan = new THREE.DirectionalLight(0x20d0ff, 0.7);
+    const cyan = new THREE.DirectionalLight(0x20d0ff, 0.5);
     cyan.position.set(900, 300, -300);
-    this.scene.add(this.key, this.key.target, red, cyan, new THREE.HemisphereLight(0x6f86c8, 0x1a0f06, 0.5));
+    // Warm light from the player's side, so the front of the city isn't left in the dark.
+    const front = new THREE.DirectionalLight(0xffc27a, 1.1);
+    front.position.set(0, 420, 900);
+    this.scene.add(this.key, this.key.target, red, cyan, front, new THREE.HemisphereLight(0x6f86c8, 0x1a0f06, 0.5));
 
     // The arcade: the supplied hall painting behind the machine, and a polished floor.
     hall.colorSpace = THREE.SRGBColorSpace;
     const wall = new THREE.Mesh(new THREE.PlaneGeometry(6200, 3490), new THREE.MeshBasicMaterial({ map: hall, color: 0x8c8c98 }));
     wall.position.set(0, 560, -3000);
-    this.scene.add(wall);
+    this.room.add(wall);
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(9000, 7000), new THREE.MeshBasicMaterial({ map: texture(drawFloor()) }));
     floor.rotation.x = -Math.PI / 2;
     floor.position.set(0, -905, 400);
-    this.scene.add(floor);
+    this.room.add(floor);
+    this.scene.add(this.room);
+    this.backdrop = texture(blurred(hall.image as CanvasImageSource));
+    this.backdrop.wrapS = this.backdrop.wrapT = THREE.ClampToEdgeWrapping;
     // Overhead lamps that only the ball can see, for crisp highlights in the chrome.
-    for (const [x, y, z, w, d, c, k] of [[-330, 900, -250, 210, 210, 0xffd08a, 5], [330, 900, -250, 210, 210, 0xffd08a, 5], [0, 1000, -900, 900, 90, 0xff2840, 4], [0, 1000, 300, 700, 120, 0xfff4e0, 3], [-900, 500, -500, 40, 1500, 0xff2840, 4], [900, 500, -500, 40, 1500, 0x20d8ff, 4]] as const) {
+    for (const [x, y, z, w, d, c, k] of [[-120, 1000, -150, 520, 260, 0xfff0d4, 3.2], [260, 900, -900, 900, 60, 0xff2840, 3], [-900, 420, -500, 40, 1700, 0xff2840, 3], [900, 420, -500, 40, 1700, 0x20d8ff, 3]] as const) {
       const m = new THREE.Mesh(new THREE.BoxGeometry(w, 20, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k) }));
       m.position.set(x, y, z);
       m.layers.set(2);
@@ -160,7 +170,7 @@ export class Stage {
             r += texture2D(tRefl, q + vec2(0.0022, 0.0015)).rgb * 0.15 + texture2D(tRefl, q + vec2(-0.0022, 0.0015)).rgb * 0.15;
             r += texture2D(tRefl, q + vec2(0.0, 0.004)).rgb * 0.15 + texture2D(tRefl, q + vec2(0.0, -0.003)).rgb * 0.15;
             float f = 0.2 + 0.55 * pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 2.0);
-            outgoingLight += min(r, vec3(3.0)) * f * kRefl;
+            outgoingLight += min(r, vec3(1.4)) * f * kRefl;
           }
           #include <opaque_fragment>`);
     };
@@ -186,14 +196,14 @@ export class Stage {
       this.key.shadow.map?.dispose();
       this.key.shadow.map = null;
     }
-    this.reflectU.kRefl.value = o.reflect > 0 ? 1 : 0;
+    this.reflectU.kRefl.value = o.reflect > 0 ? 0.75 : 0;
     this.composer?.dispose();
     this.composer = null;
     if (o.composer) {
       const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: o.samples });
       this.composer = new EffectComposer(r, rt);
       this.composer.addPass(new RenderPass(this.scene, this.camera));
-      this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.34, 0.55, 1);
+      this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.22, 0.5, 1);
       this.composer.addPass(this.bloom);
       this.composer.addPass(new OutputPass());
     }
@@ -213,6 +223,10 @@ export class Stage {
     if (k) this.reflectRT.setSize(Math.round(this.w * pr * k), Math.round(this.h * pr * k));
     this.camera.aspect = this.w / this.h;
     this.view = null;
+    // Cover the screen with the backdrop whatever its shape.
+    const k2 = this.w / this.h / (16 / 9);
+    this.backdrop.repeat.set(Math.min(1, k2), Math.min(1, 1 / k2));
+    this.backdrop.offset.set((1 - this.backdrop.repeat.x) / 2, (1 - this.backdrop.repeat.y) / 2);
   }
   get portrait() {
     return this.w / this.h < 0.8;
@@ -352,6 +366,9 @@ export class Stage {
     this.trails?.update(world, dt);
     if (this.controls) this.controls.update();
     else this.aim(world, dt, world ? world.cab : { x: 0, y: 0 });
+    const wide = this.mode === 'cabinet' || this.inspecting;
+    this.room.visible = wide;
+    this.scene.background = wide ? this.dark : this.backdrop;
     this.scene.updateMatrixWorld();
     this.captureBall(t, world);
     if (this.reflectU.kRefl.value) this.captureReflection(t);
@@ -369,6 +386,9 @@ export class Stage {
     const at = new THREE.Vector3(b ? b.x : 0, b ? b.y : 420, b ? Math.max(b.z, 13.5) + 4 : 24);
     this.cube.position.copy(at.applyMatrix4(t.root.matrixWorld));
     this.cube.updateMatrixWorld();
+    const roomWas = this.room.visible;
+    this.room.visible = true;
+    this.scene.background = this.dark;
     for (const m of t.balls) m.layers.set(3);
     const k = this.reflectU.kRefl.value;
     this.reflectU.kRefl.value = 0;
@@ -378,6 +398,8 @@ export class Stage {
     this.renderer.shadowMap.autoUpdate = sh;
     this.reflectU.kRefl.value = k;
     for (const m of t.balls) m.layers.set(0);
+    this.room.visible = roomWas;
+    this.scene.background = roomWas ? this.dark : this.backdrop;
   }
 
   private captureReflection(t: TableScene) {
@@ -412,15 +434,43 @@ export class Stage {
     const sh = r.shadowMap.autoUpdate;
     r.shadowMap.autoUpdate = false;
     t.playfield.visible = false;
+    const bg = this.scene.background;
+    this.scene.background = this.dark;
     r.setRenderTarget(this.reflectRT);
     r.clear();
     r.render(this.scene, v);
     r.setRenderTarget(was);
     t.playfield.visible = true;
+    this.scene.background = bg;
     r.shadowMap.autoUpdate = sh;
   }
 }
 
+/** The arcade hall, out of focus and dimmed, so the table stands out against it. */
+function blurred(img: CanvasImageSource) {
+  const small = document.createElement('canvas');
+  small.width = 96;
+  small.height = 54;
+  small.getContext('2d')!.drawImage(img, 0, 0, 96, 54);
+  const el = document.createElement('canvas');
+  el.width = 768;
+  el.height = 432;
+  const c = el.getContext('2d')!;
+  c.imageSmoothingQuality = 'high';
+  c.drawImage(small, 0, 0, 768, 432);
+  // A few offset passes turn the enlarged pixels into a smooth blur on every browser.
+  for (const d of [10, 5, 3]) {
+    c.globalAlpha = 0.5;
+    c.drawImage(el, d, d);
+    c.drawImage(el, -d, -d);
+    c.drawImage(el, d, -d);
+    c.drawImage(el, -d, d);
+  }
+  c.globalAlpha = 1;
+  c.fillStyle = 'rgba(3,4,12,.62)';
+  c.fillRect(0, 0, 768, 432);
+  return el;
+}
 function drawFloor() {
   const el = document.createElement('canvas');
   el.width = el.height = 1024;
