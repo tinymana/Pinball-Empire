@@ -14,6 +14,8 @@ import { buildScene, reduceFlashing } from '../tables/golden-metropolis/scene';
 import { clock, h, num } from './dom';
 
 const TABLE = GOLDEN_METROPOLIS;
+/** Hosted as a standalone preview, where there's no website beside the game and downloads are blocked. */
+const FRAMED = document.documentElement.dataset.preview === 'yes';
 export const DIFFICULTY: Record<Difficulty, { name: string; text: string; save: number; warnings: number; slope: number }> = {
   casual: { name: 'Casual', text: '25-second ball save, 3 tilt warnings, gentler slope', save: 25, warnings: 3, slope: 5.8 },
   standard: { name: 'Standard', text: '12-second ball save, 2 tilt warnings', save: 12, warnings: 2, slope: 6.5 },
@@ -36,7 +38,7 @@ export class App {
   private readonly layer = h('div', { class: 'layer' });
   private readonly pads = h('div', { class: 'pads', hidden: true });
   private readonly objTitle = h('b', {});
-  private readonly objText = h('span', {});
+  private readonly objText = h('span', { class: 'say' });
   private readonly objTime = h('span', { class: 'time' });
   private readonly objPips = h('span', { class: 'pips' });
   private readonly board = h('ol', { class: 'players' });
@@ -45,6 +47,7 @@ export class App {
   private readonly dmdTex = new THREE.CanvasTexture(this.dmd.canvas);
   private logo!: THREE.Texture;
   private glass!: THREE.Texture;
+  private studio!: THREE.Texture;
   private debug: DebugView | null = null;
   private last = 0;
   private acc = 0;
@@ -77,9 +80,10 @@ export class App {
       return t;
     };
     const fonts = Promise.all([document.fonts.load('40px Limelight'), document.fonts.load('700 20px "Josefin Sans Variable"')]).catch(() => undefined);
-    const [hall, logo, glass] = await Promise.all([tex('./art/arcade-hall.jpg'), tex('./art/logo.webp'), tex('./art/golden-metropolis.jpg'), fonts, this.save.load()]);
+    const [hall, logo, glass, studio] = await Promise.all([tex('./art/arcade-hall.jpg'), tex('./art/logo.webp'), tex('./art/golden-metropolis.jpg'), tex('./art/tinymana.webp'), fonts, this.save.load()]);
     this.logo = logo;
     this.glass = glass;
+    this.studio = studio;
     this.dmdTex.colorSpace = THREE.SRGBColorSpace;
     this.stage = new Stage(this.canvas, TABLE.layout.slope, hall);
     this.stage.quality = this.pickQuality();
@@ -139,7 +143,7 @@ export class App {
     const o = DIFFICULTY[d];
     const t = createGoldenMetropolis({ players, ballsPerGame: 3, ballSaveSeconds: o.save, tiltWarnings: o.warnings, seed, slope: o.slope });
     this.current = t;
-    const scene = buildScene(t.game, t.mechs, this.stage.materials, { backglass: this.glass, logo: this.logo, dmd: this.dmdTex }, { texture: this.stage.quality === 'high' ? 2048 : this.stage.quality === 'medium' ? 1536 : 1024 });
+    const scene = buildScene(t.game, t.mechs, this.stage.materials, { backglass: this.glass, logo: this.logo, dmd: this.dmdTex, studio: this.studio }, { texture: this.stage.quality === 'high' ? 2048 : this.stage.quality === 'medium' ? 1536 : 1024 });
     this.scene = scene;
     this.stage.setTable(scene);
     this.debug?.attach(t.game);
@@ -338,7 +342,7 @@ export class App {
     this.dmd.canvas.className = 'dmd';
     this.dmd.canvas.setAttribute('role', 'img');
     this.dmd.canvas.setAttribute('aria-label', 'Score display');
-    const obj = h('button', { class: 'objective', title: 'Change the next mission', onclick: () => this.nextMission() }, h('span', { class: 'words' }, this.objTitle, this.objText), this.objTime, this.objPips);
+    const obj = h('button', { class: 'objective', title: 'Change the next mission', onclick: () => this.nextMission() }, h('span', { class: 'words' }, h('span', { class: 'top' }, this.objTitle, this.objPips), this.objText), this.objTime);
     this.hud.append(
       this.dmd.canvas,
       h('div', { class: 'bar' }, obj, icon('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.4"/>', 'Change camera', () => this.cycleCamera()), icon('<path d="M8 5v14M16 5v14"/>', 'Pause', () => this.pause())),
@@ -370,11 +374,15 @@ export class App {
     this.stage.resize();
     const W = this.view.clientWidth;
     const H = this.view.clientHeight;
-    const wide = W / H > 0.95;
+    const wide = W / H > 0.72;
     this.view.classList.toggle('wide', wide);
     const inGame = this.screen !== 'title';
     if (!inGame) this.stage.insets = { top: 0, bottom: 0, left: 0, right: 0 };
-    else if (wide) this.stage.insets = { top: 8, bottom: 6, left: 0, right: 0 };
+    else if (wide) {
+      // Side by side when there isn't room to centre the table without covering it.
+      const side = this.hud.getBoundingClientRect().right;
+      this.stage.insets = { top: 8, bottom: 6, left: W / H < 1.45 ? side : 0, right: 0 };
+    }
     else {
       const r = this.hud.getBoundingClientRect();
       const safe = parseFloat(getComputedStyle(this.view).getPropertyValue('--safe-b')) || 0;
@@ -402,7 +410,10 @@ export class App {
       (this.gauge.firstElementChild as HTMLElement).style.setProperty('--p', `${pull}%`);
       this.gauge.lastElementChild!.textContent = pull > 0 ? `${pull}%` : matchMedia('(pointer: coarse)').matches ? 'Pull down, let go' : 'Hold Space, let go';
     }
-    this.board.hidden = g.players.length < 2;
+    if (this.board.hidden !== g.players.length < 2) {
+      this.board.hidden = g.players.length < 2;
+      this.layout();
+    }
     if (g.players.length > 1) this.board.replaceChildren(...g.players.map((p, i) => h('li', { class: i === g.current ? 'on' : '' }, h('span', {}, `P${i + 1}`), num(p.score))));
   }
 
@@ -440,7 +451,7 @@ export class App {
           this.button('Settings', () => this.options()),
         ),
         h('p', { class: 'now' }, h('b', {}, TABLE.name), best ? `Best: ${num(best.score)}` : 'Table 1 of the Empire'),
-        h('a', { class: 'site', href: './index.html' }, 'About the game'),
+        h('footer', {}, FRAMED ? '' : h('a', { class: 'site', href: './index.html' }, 'About the game'), h('img', { class: 'studio', src: './art/tinymana.webp', alt: 'Tiny Mana Studios' })),
       ),
     );
     this.focus('.btn.main');
@@ -518,7 +529,7 @@ export class App {
       const c = map.getContext('2d')!;
       c.drawImage(art, 0, 0, 360, 720);
       const k = 360 / ART.w;
-      c.fillStyle = 'rgba(3,4,12,.45)';
+      c.fillStyle = 'rgba(3,4,12,.3)';
       c.fillRect(0, 0, 360, 720);
       for (const i of INSERTS.filter((x) => ids.includes(x.id))) {
         const x = (i.x - ART.x0) * k;
@@ -632,8 +643,7 @@ export class App {
         set();
       }),
       toggle('Reduce flashing', s.reduceFlashing, (v) => void (s.reduceFlashing = v)),
-      h('h3', {}, 'Saved data'),
-      h('div', { class: 'row' }, this.button('Back up to a file', () => this.exportSave()), this.button('Load a backup', () => file.click()), file),
+      ...(FRAMED ? [] : [h('h3', {}, 'Saved data'), h('div', { class: 'row' }, this.button('Back up to a file', () => this.exportSave()), this.button('Load a backup', () => file.click()), file)]),
     ], () => undefined);
   }
   private exportSave() {

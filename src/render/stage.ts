@@ -120,8 +120,11 @@ export class Stage {
 
     // The arcade: the supplied hall painting behind the machine, and a polished floor.
     hall.colorSpace = THREE.SRGBColorSpace;
-    const wall = new THREE.Mesh(new THREE.PlaneGeometry(6200, 3490), new THREE.MeshBasicMaterial({ map: hall, color: 0x8c8c98 }));
-    wall.position.set(0, 560, -3000);
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(6200, 3490 * 0.64), new THREE.MeshBasicMaterial({ map: hall, color: 0x8c8c98 }));
+    // The painting's own floor is cropped away so its machines stand on ours.
+    hall.repeat.set(1, 0.64);
+    hall.offset.set(0, 0.36);
+    wall.position.set(0, -905 + 3490 * 0.32, -2600);
     this.room.add(wall);
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(9000, 7000), new THREE.MeshBasicMaterial({ map: texture(drawFloor()) }));
     floor.rotation.x = -Math.PI / 2;
@@ -299,11 +302,14 @@ export class Stage {
       let lo = 0;
       let hi = 0;
       let half = 0;
-      for (let i = 0; i < 7; i++) {
+      let behind = false;
+      for (let i = 0; i < 18; i++) {
+        behind = false;
         lo = 9; hi = -9; half = 0;
         for (const [x, y, z] of pts) {
           const ry = y - cy;
-          const depth = d + ry * dir.y + z * dir.z;
+          const depth = Math.max(60, d + ry * dir.y + z * dir.z);
+          if (depth === 60) behind = true;
           const vy = (ry * up.y + z * up.z) / (depth * th);
           lo = Math.min(lo, vy);
           hi = Math.max(hi, vy);
@@ -311,7 +317,7 @@ export class Stage {
         }
         cy += (((lo + hi) / 2 - (ny0 + ny1) / 2) * d * th) / up.y;
       }
-      return { cy, fits: hi - lo <= ny1 - ny0 && half * 2 <= nx1 - nx0 };
+      return { cy, fits: !behind && hi - lo <= ny1 - ny0 && half * 2 <= nx1 - nx0 };
     };
     let a0 = 200;
     let a1 = 8000;
@@ -322,7 +328,11 @@ export class Stage {
     }
     const d = a1 / this.tuning.zoom;
     const { cy } = solve(d);
-    const cx = (box.x0 + box.x1) / 2 - ((nx0 + nx1) / 2) * d * th * asp;
+    const cx = (box.x0 + box.x1) / 2;
+    // Slide the picture sideways, without skewing the perspective, if something covers one side.
+    const slide = -((nx0 + nx1) / 4) * this.w;
+    if (Math.abs(slide) > 1) this.camera.setViewOffset(this.w, this.h, slide, 0, this.w, this.h);
+    else this.camera.clearViewOffset();
     const m = this.tuning.motion;
     const target = new THREE.Vector3(cx - shake.x * 1.6 * m, cy - shake.y * 1.6 * m, 0);
     const pos = target.clone().addScaledVector(dir, -d);
@@ -340,6 +350,7 @@ export class Stage {
     if (on && !this.controls) {
       this.controls = new OrbitControls(this.camera, this.canvas);
       this.camera.up.set(0, 1, 0);
+      this.camera.clearViewOffset();
       this.controls.target.copy(new THREE.Vector3(10, 520, 30).applyMatrix4(new THREE.Matrix4().makeRotationX(this.tilt)));
       this.controls.minDistance = 160;
       this.controls.maxDistance = 2600;

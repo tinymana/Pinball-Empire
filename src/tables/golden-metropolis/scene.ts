@@ -14,6 +14,7 @@ export interface SceneAssets {
   backglass: THREE.Texture;
   logo: THREE.Texture;
   dmd: THREE.Texture;
+  studio: THREE.Texture;
 }
 
 const POOLS: LampQuad[] = [
@@ -288,7 +289,7 @@ export function buildScene(game: Game, mechs: MetropolisMechanisms, mat: Materia
   const logo = new THREE.Mesh(new THREE.PlaneGeometry(118, 60), new THREE.MeshBasicMaterial({ map: assets.logo, transparent: true }));
   logo.position.set(-150, 26, 30.4);
   root.add(logo);
-  const card = new THREE.Mesh(new THREE.PlaneGeometry(124, 58), new THREE.MeshBasicMaterial({ map: texture(drawCard()), transparent: true }));
+  const card = new THREE.Mesh(new THREE.PlaneGeometry(124, 58), new THREE.MeshBasicMaterial({ map: texture(drawCard(assets.studio.image as CanvasImageSource)), transparent: true }));
   card.position.set(150, 26, 30.4);
   root.add(card);
 
@@ -540,7 +541,7 @@ function drawCanvas(w: number, h: number, f: (c: CanvasRenderingContext2D) => vo
   f(el.getContext('2d')!);
   return el;
 }
-function drawCard() {
+function drawCard(studio: CanvasImageSource) {
   return drawCanvas(620, 290, (c) => {
     c.textAlign = 'center';
     const g = c.createLinearGradient(0, 0, 0, 290);
@@ -549,10 +550,8 @@ function drawCard() {
     c.fillStyle = g;
     c.font = '64px Limelight';
     c.fillText('GOLDEN', 310, 96);
-    c.fillText('METROPOLIS', 310, 166);
-    c.font = '600 30px "Josefin Sans Variable"';
-    c.fillStyle = '#7fe6ff';
-    c.fillText('TINY MANA STUDIOS', 310, 226);
+    c.fillText('METROPOLIS', 310, 160);
+    c.drawImage(studio, 160, 196, 300, 77);
   });
 }
 function drawScuffs() {

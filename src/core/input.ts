@@ -35,7 +35,10 @@ export class Input {
     area.addEventListener('pointermove', (e) => this.move(e));
     for (const n of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) area.addEventListener(n, (e) => this.up(e));
     // Stop the page scrolling, zooming or selecting text under a fast thumb.
-    for (const n of ['touchstart', 'touchmove', 'gesturestart', 'contextmenu', 'dblclick']) area.addEventListener(n, (e) => e.preventDefault(), { passive: false });
+    for (const n of ['touchstart', 'touchmove', 'gesturestart', 'contextmenu', 'dblclick']) area.addEventListener(n, (e) => {
+        // Cancelling a touch also cancels its click, so leave the buttons alone.
+        if (!(e.target as HTMLElement).closest('button')) e.preventDefault();
+      }, { passive: false });
     addEventListener('devicemotion', (e) => this.motion(e));
   }
 

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Lamp, LampColor } from '../game/types';
 
 const COLORS: Record<LampColor, [number, number, number]> = {
-  gold: [1, 0.62, 0.16], red: [1, 0.1, 0.08], cyan: [0.08, 0.82, 1], green: [0.16, 1, 0.36], white: [1, 0.93, 0.8], violet: [0.72, 0.28, 1],
+  gold: [1, 0.5, 0.07], red: [1, 0.035, 0.03], cyan: [0.02, 0.62, 1], green: [0.05, 1, 0.2], white: [1, 0.9, 0.72], violet: [0.5, 0.1, 1],
 };
 export interface LampQuad {
   id: string;
@@ -74,7 +74,7 @@ export class LampField {
           } else {
             float t = texture2D(tex, vUv).r;
             float edge = 1.0 - smoothstep(0.86, 1.0, max(abs(vLoc.x), abs(vLoc.y)));
-            c = (vCol * t + vec3(1.0) * pow(t, 6.0) * 0.16 * max(vCol.r, max(vCol.g, vCol.b))) * edge;
+            c = (vCol * t + vec3(1.0) * pow(t, 6.0) * 0.07 * max(vCol.r, max(vCol.g, vCol.b))) * edge;
           }
           gl_FragColor = vec4(c, 1.0);
           #include <tonemapping_fragment>
@@ -119,7 +119,7 @@ export class LampField {
       const k = want > this.level[i] ? 26 : 11;
       this.level[i] += (want - this.level[i]) * Math.min(1, dt * k);
       const c = COLORS[color];
-      const p = this.level[i] * 1.45;
+      const p = this.level[i] * 1.3;
       this.rgb[i].set(c[0] * p, c[1] * p, c[2] * p, 0);
     });
   }

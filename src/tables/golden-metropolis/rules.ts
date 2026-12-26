@@ -779,7 +779,7 @@ export class MetropolisRules implements TableRules {
     const s = this.s;
     const g = this.g;
     if (g.waiting) {
-      return { title: 'Skill shot', detail: this.skillLane >= 0 ? `Plunge into the flashing ${'CITY'[this.skillLane]} lane. Hold the left flipper for a super skill shot.` : 'Hit the raised drawbridge.' };
+      return { title: 'Skill shot', detail: this.skillLane >= 0 ? `Launch into the flashing ${'CITY'[this.skillLane]} lane. Pull about two thirds.` : 'Hit the raised drawbridge.' };
     }
     if (this.superSkill > 0) return { title: 'Super skill shot', detail: 'Hit the drawbridge', time: this.superSkill };
     if (this.mode === 'vault')
@@ -799,7 +799,7 @@ export class MetropolisRules implements TableRules {
     if (s.extraBallLit) return { title: 'Extra ball lit', detail: 'Shoot the right ramp' };
     if (s.vaultOpen) return { title: 'Bridge is down', detail: 'Shoot up the middle to lock a ball', progress: [s.locks, 3] };
     const sel = MISSIONS.find((m) => m.id === s.selected)!;
-    return { title: 'Build the city', detail: `Shoot the railway station to start: ${sel.short}. Or hit the drawbridge to open the vault.`, progress: [s.done.length, MISSIONS.length] };
+    return { title: 'Build the city', detail: `Station starts ${sel.short}. Drawbridge opens the vault.`, progress: [s.done.length, MISSIONS.length] };
   }
 }
 

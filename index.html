@@ -1,1 +1,109 @@
-<!doctype html><html><body>placeholder</body></html>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Pinball Empire: 3D pinball in your browser</title>
+    <meta name="description" content="Pinball Empire is a 3D pinball simulator from Tiny Mana Studios. Play the first table, Golden Metropolis, free on your phone or computer." />
+    <meta name="theme-color" content="#03040a" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Pinball Empire" />
+    <meta property="og:description" content="Build the city. Own the night. Play Golden Metropolis free in your browser." />
+    <meta property="og:url" content="https://tinymana.github.io/Pinball-Empire/" />
+    <meta property="og:image" content="https://tinymana.github.io/Pinball-Empire/art/title-screen.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="./art/icon.png" />
+    <link rel="apple-touch-icon" href="./art/icon.png" />
+    <script type="module" src="/src/site/site.ts"></script>
+  </head>
+  <body>
+    <header class="hero">
+      <picture>
+        <source media="(min-aspect-ratio: 5/4)" srcset="./art/title-screen.jpg" />
+        <img class="heroart" src="./art/arcade-hall.jpg" alt="" width="1672" height="941" />
+      </picture>
+      <div class="herotext">
+        <h1><img src="./art/logo.webp" alt="Pinball Empire" width="1100" height="559" /></h1>
+        <p class="lead">Build the city. Own the night.</p>
+        <a class="play" href="./play.html">Play free</a>
+        <p class="where">In your browser, on a phone, tablet or computer. Nothing to install.</p>
+      </div>
+    </header>
+
+    <main>
+      <section class="table1">
+        <div class="copy">
+          <h2>Golden Metropolis</h2>
+          <p>The first machine in the Empire is an Art Deco city you build one shot at a time. Drop the drawbridge, send a ball down to the railway, ride the lift to the roof of the bank and light up the skyline.</p>
+          <p>Lock three balls in the vault for multiball. Finish all seven missions and the whole city comes on for Empire Night: five balls at once, with a jackpot on every shot.</p>
+          <a class="play small" href="./play.html">Play Golden Metropolis</a>
+        </div>
+        <img class="shot" src="./shots/multiball.jpg" alt="Golden Metropolis during vault multiball, seen from the player's end of the table" width="1600" height="900" loading="lazy" />
+      </section>
+
+      <section class="feel">
+        <img src="./shots/city.jpg" alt="Close view of the central bank tower, the drawbridge, the ramps and the railway station" width="1200" height="900" loading="lazy" />
+        <div class="copy">
+          <h2>It plays like the real thing</h2>
+          <p>An 80-gram steel ball on a 6.5-degree slope, worked out 2,000 times a second. It rolls, spins, hops and slows down the way a real one does.</p>
+          <ul>
+            <li><b>Real flipper skills.</b> Trap the ball, catch it dead, bounce it across, and aim by timing.</li>
+            <li><b>No invisible hand.</b> Nothing steers the ball toward a target or the drain.</li>
+            <li><b>Nudge the cabinet.</b> Shove too often and the tilt bob ends your ball.</li>
+            <li><b>A plunger worth learning.</b> How far you pull decides which lane you reach.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="missions">
+        <h2>Seven jobs to finish the city</h2>
+        <dl>
+          <div><dt>Financial District</dt><dd>Knock down the four rooftop targets.</dd></div>
+          <div><dt>Electrical Power</dt><dd>Hit the power bank three times.</dd></div>
+          <div><dt>The Railway</dt><dd>Lay track on both orbits, then bring the train in.</dd></div>
+          <div><dt>Central Bank</dt><dd>Knock on the bridge twice, then shoot the vault.</dd></div>
+          <div><dt>The Drawbridge</dt><dd>Turn the gears with three ramps.</dd></div>
+          <div><dt>City Districts</dt><dd>Buy four of the five flashing shots.</dd></div>
+          <div><dt>Tallest Skyscraper</dt><dd>Stack 50 floors with ramps, spins and bumpers.</dd></div>
+          <div class="last"><dt>Empire Night</dt><dd>All seven done? Shoot the station and hold on.</dd></div>
+        </dl>
+      </section>
+
+      <section class="phone">
+        <img src="./shots/phone.jpg" alt="Golden Metropolis on a phone, filling the screen in portrait" width="780" height="1560" loading="lazy" />
+        <div class="copy">
+          <h2>Made for your thumbs</h2>
+          <p>Tap the left side to flip left, the right side to flip right. Pull down and let go to launch. Hold the phone upright and the table fills the screen.</p>
+          <h3>On a keyboard</h3>
+          <table>
+            <tr><th scope="row"><kbd>Shift</kbd> <kbd>Shift</kbd></th><td>Left and right flippers</td></tr>
+            <tr><th scope="row"><kbd>Space</kbd></th><td>Hold to pull the plunger, let go to launch</td></tr>
+            <tr><th scope="row"><kbd>A</kbd> <kbd>D</kbd> <kbd>W</kbd></th><td>Nudge left, right and forward</td></tr>
+            <tr><th scope="row"><kbd>C</kbd></th><td>Change camera</td></tr>
+            <tr><th scope="row"><kbd>E</kbd></th><td>Change the next mission</td></tr>
+          </table>
+          <p>Xbox and PlayStation controllers work too. Up to four people can take turns.</p>
+        </div>
+      </section>
+
+      <section class="next">
+        <h2>On the drawing board</h2>
+        <p>These two tables come next. They aren’t playable yet.</p>
+        <div class="pair">
+          <figure><img src="./art/dragons-keep.jpg" alt="Concept art: an emerald dragon perched on a castle above a lava ramp" width="1672" height="941" loading="lazy" /><figcaption><b>Dragon’s Keep</b> A castle under siege, with a dragon that fights back.</figcaption></figure>
+          <figure><img src="./art/galaxy-quest.jpg" alt="Concept art: a rocket on its launch pad beside a ringed planet and a looping ramp" width="1672" height="941" loading="lazy" /><figcaption><b>The space table</b> Rockets, ringed planets and a magnetic black hole.</figcaption></figure>
+        </div>
+      </section>
+
+      <section class="cabinet">
+        <img src="./shots/cabinet.jpg" alt="The Golden Metropolis cabinet standing in a neon-lit arcade" width="1600" height="900" loading="lazy" />
+        <a class="play" href="./play.html">Step up and play</a>
+      </section>
+    </main>
+
+    <footer>
+      <img src="./art/tinymana.webp" alt="Tiny Mana Studios" width="600" height="154" />
+      <p>Pinball Empire is made by Tiny Mana Studios.</p>
+    </footer>
+  </body>
+</html>
