@@ -464,7 +464,7 @@ export class App {
     );
     const shell = h('div', { class: 'shell' }, p);
     this.layer.append(shell);
-    this.focus('.shell:last-child .body button, .shell:last-child .close');
+    this.focus(p.querySelector('.body button') ? '.shell:last-child .body button' : '.shell:last-child .close');
     return shell;
   }
   private choice<T extends string | number>(label: string, options: [T, string][], value: T, set: (v: T) => void) {
@@ -629,10 +629,10 @@ export class App {
       ...(touch ? [
         slider('Left flipper area', s.split, 0.35, 0.65, 0.01, pct, (v) => (s.split = v)),
         toggle('Nudge buttons', s.touchNudge, (v) => void (s.touchNudge = v)),
-        toggle('Nudge by moving the phone', s.motionNudge, async (v) => {
+        ...(FRAMED ? [] : [toggle('Nudge by moving the phone', s.motionNudge, async (v) => {
           s.motionNudge = v && (await askForMotion());
           if (v && !s.motionNudge) this.toast('Motion access was turned down');
-        }),
+        })]),
         toggle('Left-handed layout', s.leftHanded, (v) => void (s.leftHanded = v), 'Moves the launch gauge and nudge buttons'),
         ...('vibrate' in navigator ? [toggle('Vibration', s.vibration, (v) => void (s.vibration = v))] : []),
       ] : []),
