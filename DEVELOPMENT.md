@@ -24,7 +24,7 @@ The menu only shows what works.
 
 **Rules.** Skill shot and super skill shot, combos, bonus multiplier, seven missions, two-ball locks into three-ball Vault Multiball, five-ball Empire Night, extra balls, ball save, tilt, slam tilt, ball search. One to four players, each with their own progress and locks.
 
-**Presentation.** Five cameras plus a free look while paused, reflections, shadows, bloom, three quality levels with an automatic step-down, synthesised sound and music, portrait and landscape layouts.
+**Presentation.** Five cameras plus a free look while paused, 2048 x 4096 table artwork drawn at the screen's full resolution with a sharpening pass, reflections, shadows, bloom, three quality levels (Auto gives up effects before sharpness, and undoes a step that doesn't help), synthesised sound and music, portrait and landscape layouts.
 
 **Saves.** IndexedDB with a backup copy, versioned migration, and export and import.
 

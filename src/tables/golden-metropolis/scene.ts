@@ -52,7 +52,7 @@ export function buildScene(game: Game, mechs: MetropolisMechanisms, mat: Materia
   playfield.receiveShadow = true;
   root.add(playfield);
 
-  const lit = texture(drawLit(Math.min(1024, detail.texture)));
+  const lit = texture(drawLit(detail.texture));
   const lamps = new LampField([...POOLS, ...INSERTS.map((i) => ({ id: i.id, x: i.x, y: i.y, r: i.r }))], lit, ART);
   root.add(lamps.mesh);
   for (const p of POOLS) if (p.id.startsWith('gi')) game.lamp(p.id, 'on', GI_COLOR[p.id] ?? 'gold');
@@ -260,10 +260,10 @@ export function buildScene(game: Game, mechs: MetropolisMechanisms, mat: Materia
     if (t.def.wireFrom > 0) {
       const r = rampChannel(t, 34);
       b.add(mat.acrylic, r.shell);
-      b.add(mat.acrylicGold, r.floor);
+      b.add(mat.rampArt, r.floor);
       b.add(mat.gold, ...r.trim);
       const m = t.sample(0, { px: 0, py: 0, pz: 0, tx: 0, ty: 0, tz: 0, nx: 0, ny: 0, nz: 0, bx: 0, by: 0, bz: 0 });
-      b.add(mat.steel, plate([[m.px - 27, m.py - 7], [m.px + 27, m.py - 7], [m.px + 27, m.py + 8], [m.px - 27, m.py + 8]], 0, 0.5, 0));
+      b.add(mat.brass, plate([[m.px - 27, m.py - 7], [m.px + 27, m.py - 7], [m.px + 27, m.py + 8], [m.px - 27, m.py + 8]], 0, 0.5, 0));
     }
     const w = wireform(t, WIRE_R, Math.max(0, t.def.wireFrom - 4), t.def.next ? t.length - 14 : t.length);
     b.add(mat.chrome, ...w.wires, ...w.hoops);

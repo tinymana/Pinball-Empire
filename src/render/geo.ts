@@ -125,7 +125,7 @@ function sweep(frames: Frame[], section: (i: number) => P2[], closed: boolean): 
   frames.forEach((f, i) => {
     section(i).forEach(([a, b], j) => {
       pos.push(f.p[0] + f.u[0] * a + f.v[0] * b, f.p[1] + f.u[1] * a + f.v[1] * b, f.p[2] + f.u[2] * a + f.v[2] * b);
-      uv.push(i / frames.length, j / n);
+      uv.push(i / (frames.length - 1), closed ? j / n : j / (n - 1));
     });
   });
   const m = closed ? n : n - 1;
@@ -178,7 +178,7 @@ export function rampChannel(t: Track, wallH: number): { shell: Geo; trim: Geo[];
   const wall = (i: number) => wallH * Math.min(1, 0.35 + (f[i].s / 60) * 0.65);
   const w = (i: number) => t.widthAt(f[i].s) + 0.8;
   const shell = sweep(f, (i) => [[-w(i), wall(i)], [-w(i), 0], [w(i), 0], [w(i), wall(i)]], false);
-  const floor = sweep(f, (i) => [[-w(i) * 0.5, 0.6], [w(i) * 0.5, 0.6]], false);
+  const floor = sweep(f, (i) => [[-w(i) * 0.86, 0.6], [w(i) * 0.86, 0.6]], false);
   const trim = [-1, 1].map((side) => {
     const c = circle(1.1, 6);
     return sweep(f, (i) => c.map(([a, b]) => [a + side * w(i), b + wall(i)] as P2), true);

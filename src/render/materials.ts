@@ -11,7 +11,8 @@ export function texture(el: HTMLCanvasElement, srgb = true) {
   const t = new THREE.CanvasTexture(el);
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.anisotropy = 8;
+  // The most the graphics chip supports: keeps artwork sharp where it slopes away from the camera.
+  t.anisotropy = 16;
   return t;
 }
 
@@ -54,6 +55,33 @@ function windows() {
     c.fillRect(0, W - 3, 3, 3);
   });
   return { lit: texture(lit), albedo: texture(albedo) };
+}
+
+/** Printed on the ramp floors: gold rails and chevrons pointing up the shot. */
+function rampArt() {
+  return canvas(1024, 256, (c) => {
+    const rail = (y: number, h: number, col: string) => {
+      c.fillStyle = col;
+      c.fillRect(0, y, 1024, h);
+    };
+    c.fillStyle = 'rgba(6,16,48,.5)';
+    c.fillRect(0, 0, 1024, 256);
+    for (const m of [0, 1]) {
+      rail(m ? 244 : 0, 12, '#ffc65c');
+      rail(m ? 228 : 22, 6, '#19d8ff');
+    }
+    for (let i = 0; i < 7; i++) {
+      const x = 30 + i * 146;
+      c.beginPath();
+      for (const [px, py] of [[0, 58], [46, 58], [96, 128], [46, 198], [0, 198], [50, 128]]) c.lineTo(x + px, py);
+      c.closePath();
+      const g = c.createLinearGradient(x, 0, x + 96, 0);
+      g.addColorStop(0, '#b06a14');
+      g.addColorStop(1, '#ffdf94');
+      c.fillStyle = g;
+      c.fill();
+    }
+  });
 }
 
 /** Lighting environment: a dark arcade with warm lamps and red and cyan neon, which is what the chrome reflects. */
@@ -105,7 +133,7 @@ export function createMaterials() {
     warmGlow: std({ color: 0xffc25a, metalness: 0, roughness: 0.4, emissive: 0xffa22e, emissiveIntensity: 1.1 }),
     tower: std({ map: win.albedo, emissiveMap: win.lit, emissive: 0xffffff, emissiveIntensity: 1.5, metalness: 0.55, roughness: 0.36 }),
     acrylic: std({ color: 0xbfefff, metalness: 0, roughness: 0.04, transparent: true, opacity: 0.17, side: THREE.DoubleSide, depthWrite: false }),
-    acrylicGold: std({ color: 0xffc860, metalness: 0, roughness: 0.08, transparent: true, opacity: 0.13, side: THREE.DoubleSide, depthWrite: false, emissive: 0xff8a10, emissiveIntensity: 0.35 }),
+    rampArt: new THREE.MeshBasicMaterial({ map: texture(rampArt()), transparent: true, side: THREE.DoubleSide, depthWrite: false }),
     cyanGlow: new THREE.MeshBasicMaterial({ color: new THREE.Color(0x18d9ff).multiplyScalar(1.7) }),
     redGlow: new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff1c34).multiplyScalar(1.6) }),
   };

@@ -51,7 +51,6 @@ export class App {
   private debug: DebugView | null = null;
   private last = 0;
   private acc = 0;
-  private slow = 0;
   private hudKey = '';
   private padsLast = 0;
   private lock: { release(): Promise<void> } | null = null;
@@ -143,7 +142,7 @@ export class App {
     const o = DIFFICULTY[d];
     const t = createGoldenMetropolis({ players, ballsPerGame: 3, ballSaveSeconds: o.save, tiltWarnings: o.warnings, seed, slope: o.slope });
     this.current = t;
-    const scene = buildScene(t.game, t.mechs, this.stage.materials, { backglass: this.glass, logo: this.logo, dmd: this.dmdTex, studio: this.studio }, { texture: this.stage.quality === 'high' ? 2048 : this.stage.quality === 'medium' ? 1536 : 1024 });
+    const scene = buildScene(t.game, t.mechs, this.stage.materials, { backglass: this.glass, logo: this.logo, dmd: this.dmdTex, studio: this.studio }, { texture: this.stage.renderer.capabilities.maxTextureSize >= 4096 ? 2048 : 1024 });
     this.scene = scene;
     this.stage.setTable(scene);
     this.debug?.attach(t.game);
@@ -297,16 +296,39 @@ export class App {
   }
   private titleCovers = true;
 
-  /** On Auto, drop a quality level if the phone can't hold a smooth frame rate. */
+  /**
+   * On Auto, give up effects before sharpness if the frame rate sags. If a step down doesn't help,
+   * something else is setting the pace (Low Power Mode caps phones at 30), so put the picture back and stop.
+   */
   private adapt(raw: number) {
-    if (this.settings.quality !== 'auto' || raw > 0.25 || this.debug) return;
-    this.slow = Math.max(0, this.slow + (raw > 1 / 48 ? raw : -raw * 0.6));
-    if (this.slow > 2.5) {
-      this.slow = 0;
-      if (this.stage.quality === 'high') this.stage.setQuality('medium');
-      else if (this.stage.quality === 'medium') this.stage.setQuality('low');
+    if (this.settings.quality !== 'auto' || raw > 0.25 || this.debug || this.settled) return;
+    this.frames.push(raw);
+    if (this.frames.length < 150) return;
+    const mid = this.frames.sort((a, b) => a - b)[75];
+    this.frames = [];
+    if (this.stepped) {
+      const { was, quality, dpr } = this.stepped;
+      this.stepped = null;
+      if (mid > was * 0.86) {
+        this.stage.setQuality(quality, dpr);
+        this.settled = true;
+        return;
+      }
     }
+    if (mid < 1 / 46) return;
+    const { quality, maxDpr } = this.stage;
+    const next: [Quality, number] | null =
+      quality === 'high' ? ['medium', 3] : quality === 'medium' && maxDpr > 2.25 ? ['medium', 2.25] : quality === 'medium' ? ['low', 2.25] : maxDpr > 1.6 ? ['low', 1.6] : null;
+    if (!next) {
+      this.settled = true;
+      return;
+    }
+    this.stepped = { was: mid, quality, dpr: maxDpr };
+    this.stage.setQuality(...next);
   }
+  private frames: number[] = [];
+  private stepped: { was: number; quality: Quality; dpr: number } | null = null;
+  private settled = false;
 
   private cue(c: Cue) {
     this.scene?.onCue(c);
@@ -639,6 +661,7 @@ export class App {
       h('h3', {}, 'Picture'),
       this.choice('Quality', [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']] as [Settings['quality'], string][], s.quality, (v) => {
         s.quality = v;
+        this.settled = false;
         if (v === 'auto') this.stage.setQuality(this.pickQuality());
         set();
       }),

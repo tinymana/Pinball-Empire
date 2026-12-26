@@ -3,6 +3,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type { Cue } from '../game/types';
 import type { World } from '../physics/world';
@@ -39,9 +40,25 @@ export interface Insets {
 }
 
 const QUALITY = {
-  low: { dpr: 1.25, composer: false, reflect: 0, shadow: 0, cube: 0, samples: 0 },
-  medium: { dpr: 2, composer: true, reflect: 0.4, shadow: 1024, cube: 40, samples: 2 },
-  high: { dpr: 2, composer: true, reflect: 0.6, shadow: 2048, cube: 3, samples: 4 },
+  low: { dpr: 2.25, composer: false, reflect: 0, shadow: 0, cube: 0, samples: 0 },
+  medium: { dpr: 3, composer: true, reflect: 0.4, shadow: 1024, cube: 40, samples: 2 },
+  high: { dpr: 3, composer: true, reflect: 0.6, shadow: 2048, cube: 3, samples: 4 },
+};
+
+/** Crisps up edges and lettering, easing off where there's already strong contrast so nothing gets a halo. */
+const SHARPEN = {
+  uniforms: { tDiffuse: { value: null }, px: { value: new THREE.Vector2() } },
+  vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `
+    uniform sampler2D tDiffuse; uniform vec2 px; varying vec2 vUv;
+    void main() {
+      vec3 c = texture2D(tDiffuse, vUv).rgb;
+      vec3 a = texture2D(tDiffuse, vUv + vec2(0.0, px.y)).rgb, b = texture2D(tDiffuse, vUv - vec2(0.0, px.y)).rgb;
+      vec3 d = texture2D(tDiffuse, vUv + vec2(px.x, 0.0)).rgb, e = texture2D(tDiffuse, vUv - vec2(px.x, 0.0)).rgb;
+      vec3 lo = min(c, min(min(a, b), min(d, e))), hi = max(c, max(max(a, b), max(d, e)));
+      vec3 w = sqrt(clamp(min(lo, 1.0 - hi) / max(hi, 0.001), 0.0, 1.0)) * -0.17;
+      gl_FragColor = vec4(clamp((c + (a + b + d + e) * w) / (1.0 + 4.0 * w), 0.0, 1.0), 1.0);
+    }`,
 };
 
 interface View {
@@ -69,6 +86,7 @@ export class Stage {
   private table: TableScene | null = null;
   private composer: EffectComposer | null = null;
   private bloom: UnrealBloomPass | null = null;
+  private sharpen: ShaderPass | null = null;
   private readonly reflectRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
   private readonly reflectCam = new THREE.PerspectiveCamera();
   private readonly reflectU = { tRefl: { value: this.reflectRT.texture }, mRefl: { value: new THREE.Matrix4() }, kRefl: { value: 0 } };
@@ -87,7 +105,7 @@ export class Stage {
     this.tilt = -Math.PI / 2 + (slope * Math.PI) / 180;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.05;
+    this.renderer.toneMappingExposure = 1.08;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.info.autoReset = false;
     this.materials = createMaterials();
@@ -180,11 +198,17 @@ export class Stage {
     m.needsUpdate = true;
   }
 
-  setQuality(q: Quality) {
+  /** Most pixels to draw per CSS pixel. Lowered only as a last resort, because it's what keeps the artwork sharp. */
+  maxDpr = 3;
+
+  setQuality(q: Quality, maxDpr = 3) {
     this.quality = q;
+    this.maxDpr = maxDpr;
     const o = QUALITY[q];
     const r = this.renderer;
-    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, o.dpr));
+    const screen = window.devicePixelRatio || 1;
+    // An ordinary monitor gets extra detail from drawing larger and scaling down.
+    r.setPixelRatio(Math.min(q === 'high' ? Math.max(screen, 1.5) : screen, o.dpr, maxDpr));
     const shadows = o.shadow > 0;
     if (r.shadowMap.enabled !== shadows) {
       r.shadowMap.enabled = shadows;
@@ -209,6 +233,8 @@ export class Stage {
       this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.22, 0.5, 1);
       this.composer.addPass(this.bloom);
       this.composer.addPass(new OutputPass());
+      this.sharpen = new ShaderPass(SHARPEN);
+      this.composer.addPass(this.sharpen);
     }
     this.resize();
   }
@@ -222,6 +248,7 @@ export class Stage {
     this.composer?.setPixelRatio(pr);
     this.composer?.setSize(this.w, this.h);
     this.bloom?.resolution.set((this.w * pr) / 2, (this.h * pr) / 2);
+    this.sharpen?.uniforms.px.value.set(1 / (this.w * pr), 1 / (this.h * pr));
     const k = QUALITY[this.quality].reflect;
     if (k) this.reflectRT.setSize(Math.round(this.w * pr * k), Math.round(this.h * pr * k));
     this.camera.aspect = this.w / this.h;

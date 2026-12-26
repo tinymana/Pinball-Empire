@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Lamp, LampColor } from '../game/types';
 
 const COLORS: Record<LampColor, [number, number, number]> = {
-  gold: [1, 0.5, 0.07], red: [1, 0.035, 0.03], cyan: [0.02, 0.62, 1], green: [0.05, 1, 0.2], white: [1, 0.9, 0.72], violet: [0.5, 0.1, 1],
+  gold: [1, 0.4, 0.015], red: [1, 0.035, 0.03], cyan: [0.02, 0.62, 1], green: [0.05, 1, 0.2], white: [1, 0.9, 0.72], violet: [0.5, 0.1, 1],
 };
 export interface LampQuad {
   id: string;
@@ -55,7 +55,7 @@ export class LampField {
     g.setIndex(idx);
     const m = new THREE.ShaderMaterial({
       uniforms: { tex: { value: lit }, lamps: { value: this.rgb } },
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
       polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
       vertexShader: `
         attribute vec2 loc; attribute vec2 lamp; uniform vec4 lamps[${MAX}];
@@ -68,15 +68,18 @@ export class LampField {
         uniform sampler2D tex; varying vec2 vUv; varying vec2 vLoc; varying vec3 vCol; varying float vPool;
         void main() {
           vec3 c;
+          float cover = 0.0;
           if (vPool > 0.5) {
             float d = max(0.0, 1.0 - dot(vLoc, vLoc));
-            c = vCol * vec3(1.0, 0.78, 0.7) * d * d * 0.115;
+            c = vCol * vec3(1.0, 0.78, 0.7) * d * d * 0.07;
           } else {
-            float t = texture2D(tex, vUv).r;
+            vec2 q = texture2D(tex, vUv).rb;
+            float t = q.x;
+            cover = smoothstep(0.4, 0.8, q.y) * clamp(max(vCol.r, max(vCol.g, vCol.b)) * 0.75, 0.0, 1.0);
             float edge = 1.0 - smoothstep(0.86, 1.0, max(abs(vLoc.x), abs(vLoc.y)));
-            c = (vCol * t + vec3(1.0) * pow(t, 6.0) * 0.07 * max(vCol.r, max(vCol.g, vCol.b))) * edge;
+            c = (vCol * t + vec3(1.0) * pow(t, 6.0) * 0.05 * max(vCol.r, max(vCol.g, vCol.b))) * edge;
           }
-          gl_FragColor = vec4(c, 1.0);
+          gl_FragColor = vec4(c, cover);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }`,
@@ -119,7 +122,7 @@ export class LampField {
       const k = want > this.level[i] ? 26 : 11;
       this.level[i] += (want - this.level[i]) * Math.min(1, dt * k);
       const c = COLORS[color];
-      const p = this.level[i] * 1.3;
+      const p = this.level[i] * 2.3;
       this.rgb[i].set(c[0] * p, c[1] * p, c[2] * p, 0);
     });
   }

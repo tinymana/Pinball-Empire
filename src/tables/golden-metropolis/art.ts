@@ -119,7 +119,13 @@ export function drawLit(size: number): HTMLCanvasElement {
     c.fillStyle = g;
     c.fill();
     facets(c, i, 'rgba(255,255,255,.5)', 'rgba(0,0,0,.12)');
-    label(c, i, 'rgba(0,0,0,.86)');
+    label(c, i, 'rgba(0,0,0,.9)');
+    // The blue channel marks the insert itself, so a lit one covers the unlit printing under it.
+    c.globalCompositeOperation = 'lighter';
+    insertPath(c, i);
+    c.fillStyle = '#00f';
+    c.fill();
+    c.globalCompositeOperation = 'source-over';
   }
   return el;
 }
